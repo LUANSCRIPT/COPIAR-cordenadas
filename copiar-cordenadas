@@ -1,0 +1,142 @@
+-- Script de Coordenadas Roblox | Versão para Celular
+-- Menu móvel, copiar com um toque
+
+local PlayerService = game:GetService("Players")
+local Player = PlayerService.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+local RunService = game:GetService("RunService")
+
+-- ========== CRIAÇÃO DA INTERFACE ==========
+local TelaPrincipal = Instance.new("ScreenGui")
+TelaPrincipal.Name = "CoordenadasRoblox"
+TelaPrincipal.Parent = PlayerGui
+TelaPrincipal.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Botão de abrir/fechar menu
+local BotaoToggle = Instance.new("TextButton")
+BotaoToggle.Name = "BotaoToggle"
+BotaoToggle.Size = UDim2.new(0, 60, 0, 60)
+BotaoToggle.Position = UDim2.new(0.02, 0, 0.5, 0)
+BotaoToggle.BackgroundColor3 = Color3.fromRGB(30, 144, 255)
+BotaoToggle.Text = "📍"
+BotaoToggle.TextScaled = true
+BotaoToggle.BorderSizePixel = 2
+BotaoToggle.BorderColor3 = Color3.fromRGB(255, 255, 255)
+BotaoToggle.Parent = TelaPrincipal
+
+-- Menu flutuante
+local Menu = Instance.new("Frame")
+Menu.Name = "Menu"
+Menu.Size = UDim2.new(0, 220, 0, 160)
+Menu.Position = UDim2.new(0.1, 0, 0.3, 0)
+Menu.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+Menu.BorderSizePixel = 2
+Menu.BorderColor3 = Color3.fromRGB(80, 80, 200)
+Menu.Visible = false
+Menu.Active = true
+Menu.Draggable = true -- ✅ Arrastar pela tela
+Menu.Parent = TelaPrincipal
+
+-- Título do menu
+local Titulo = Instance.new("TextLabel")
+Titulo.Size = UDim2.new(1, 0, 0, 30)
+Titulo.Position = UDim2.new(0, 0, 0, 0)
+Titulo.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+Titulo.Text = "📐 Coordenadas Roblox"
+Titulo.TextColor3 = Color3.fromRGB(255, 255, 255)
+Titulo.Font = Enum.Font.GothamBold
+Titulo.TextSize = 12
+Titulo.Parent = Menu
+
+-- Área de exibição das coordenadas
+local TextoCoordenadas = Instance.new("TextLabel")
+TextoCoordenadas.Size = UDim2.new(1, -10, 0, 50)
+TextoCoordenadas.Position = UDim2.new(0, 5, 0, 35)
+TextoCoordenadas.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+TextoCoordenadas.Text = "Carregando..."
+TextoCoordenadas.TextColor3 = Color3.fromRGB(0, 255, 170)
+TextoCoordenadas.Font = Enum.Font.Gotham
+TextoCoordenadas.TextSize = 11
+TextoCoordenadas.TextWrapped = true
+TextoCoordenadas.Parent = Menu
+
+-- Botão Copiar
+local BotaoCopiar = Instance.new("TextButton")
+BotaoCopiar.Size = UDim2.new(1, -10, 0, 35)
+BotaoCopiar.Position = UDim2.new(0, 5, 0, 95)
+BotaoCopiar.BackgroundColor3 = Color3.fromRGB(0, 180, 90)
+BotaoCopiar.Text = "📋 Copiar Coordenadas"
+BotaoCopiar.TextColor3 = Color3.fromRGB(255, 255, 255)
+BotaoCopiar.Font = Enum.Font.GothamBold
+BotaoCopiar.TextSize = 11
+BotaoCopiar.Parent = Menu
+
+-- Aviso de cópia
+local Aviso = Instance.new("TextLabel")
+Aviso.Size = UDim2.new(0, 160, 0, 35)
+Aviso.Position = UDim2.new(0.5, -80, 0.5, -17)
+Aviso.BackgroundColor3 = Color3.fromRGB(0, 200, 100)
+Aviso.Text = "✅ Copiado!"
+Aviso.TextColor3 = Color3.fromRGB(255, 255, 255)
+Aviso.Font = Enum.Font.GothamBold
+Aviso.TextSize = 12
+Aviso.Visible = false
+Aviso.BorderSizePixel = 1
+Aviso.BorderColor3 = Color3.fromRGB(255, 255, 255)
+Aviso.Parent = TelaPrincipal
+
+-- ========== FUNÇÕES ==========
+
+-- Atualizar coordenadas em tempo real
+local function AtualizarCoordenadas()
+    local Personagem = Player.Character
+    if not Personagem then return end
+    
+    local Cabeca = Personagem:FindFirstChild("Head")
+    if not Cabeca then return end
+    
+    local Posicao = Cabeca.Position
+    local Rotacao = Cabeca.Orientation
+    
+    -- Formato padrão Roblox
+    local Texto = string.format(
+        "Position = Vector3.new(%.2f, %.2f, %.2f)\nOrientation = Vector3.new(%.2f, %.2f, %.2f)",
+        Posicao.X, Posicao.Y, Posicao.Z,
+        Rotacao.X, Rotacao.Y, Rotacao.Z
+    )
+    
+    TextoCoordenadas.Text = Texto
+    return Texto
+end
+
+-- Alternar visibilidade do menu
+BotaoToggle.MouseButton1Click:Connect(function()
+    Menu.Visible = not Menu.Visible
+end)
+
+-- ✅ Copiar para a área de transferência
+BotaoCopiar.MouseButton1Click:Connect(function()
+    local texto = AtualizarCoordenadas()
+    if not texto then return end
+    
+    -- Copia para a área de transferência
+    task.spawn(function()
+        -- Método compatível com celular
+        if setclipboard then
+            setclipboard(texto)
+        else
+            -- Alternativa: exibir texto completo para seleção
+            TextoCoordenadas.Text = TextoCoordenadas.Text .. "\n\n✅ SELECIONE E COPIE MANUALMENTE"
+        end
+        
+        -- Mostrar aviso
+        Aviso.Visible = true
+        task.wait(1.5)
+        Aviso.Visible = false
+    end)
+end)
+
+-- Atualizar a cada quadro
+RunService.Heartbeat:Connect(function()
+    AtualizarCoordenadas()
+end)
